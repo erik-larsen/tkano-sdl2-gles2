@@ -1,0 +1,133 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html lang="en" style="--wm-toolbar-height: 127px;" class=" idc0_343 utpoxpj"><head><script src="Dual-Paraboloid%20Environment%20Mapping_files/athena.js" type="text/javascript"></script>
+<script type="text/javascript">window.addEventListener('DOMContentLoaded',function(){var v=archive_analytics.values;v.service='wb';v.server_name='wwwb-app258.us.archive.org';v.server_ms=1912;archive_analytics.send_pageview({});});</script>
+<script type="text/javascript" src="Dual-Paraboloid%20Environment%20Mapping_files/bundle-playback.js" charset="utf-8"></script>
+<script type="text/javascript" src="Dual-Paraboloid%20Environment%20Mapping_files/wombat.js" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay":"on","unmuteOverlay":"hidden","showSwfDownload":true};</script>
+<script type="text/javascript" src="Dual-Paraboloid%20Environment%20Mapping_files/ruffle.js"></script>
+<script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("http://cgi3.tky.3web.ne.jp:80/~tkano/paraboloid.shtml","20040820162643","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1093019203");
+</script>
+<link rel="stylesheet" type="text/css" href="Dual-Paraboloid%20Environment%20Mapping_files/banner-styles.css">
+<link rel="stylesheet" type="text/css" href="Dual-Paraboloid%20Environment%20Mapping_files/iconochive.css">
+<!-- End Wayback Rewrite JS Include -->
+
+<title>Dual-Paraboloid Environment Mapping</title>
+<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+<meta http-equiv="Content-Style-Type" content="text/css">
+<link rel="stylesheet" type="text/css" href="Dual-Paraboloid%20Environment%20Mapping_files/style.css">
+</head>
+
+<body><!-- BEGIN WAYBACK TOOLBAR INSERT -->
+<script>__wm.rw(0);</script>
+<div id="wm-ipp-base" lang="en" style="display: block; direction: ltr; height: 127px;" toolbar-mode="auto">
+</div><div id="wm-ipp-print">The Wayback Machine - https://web.archive.org/web/20040820162643/http://cgi3.tky.3web.ne.jp:80/~tkano/paraboloid.shtml</div>
+<script type="text/javascript">//<![CDATA[
+__wm.bt(775,27,25,2,"web","http://cgi3.tky.3web.ne.jp/~tkano/paraboloid.shtml","20040820162643",1996,"https://web-static.archive.org/_static/",["https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3","https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv"], false);
+  __wm.rw(1);
+//]]></script>
+<!-- END WAYBACK TOOLBAR INSERT -->
+ 
+
+<table width="100%" cellpadding="10">
+<tbody><tr valign="top">
+<td width="100%">
+
+<h1>Dual-Paraboloid<br>Environment Mapping</h1>
+
+<h3>Abstract</h3>
+<p>
+Because of the simplicity of the computation, the <b>Spherical Environment Mapping</b>
+is widely used in today's real-time graphics for rendering the global reflection.
+But, due to the singularily of the parameterization of this method,
+we must fix viewing direction.  It is a big disadvantage.</p>
+<p>
+The <b>Dual-Paraboloid Environment Mapping</b> is another way to apply the
+reflection to an object.  With this method, the reflection can be seen in
+any given viewing direction.  </p>
+<p>
+This demo uses <b>GL_NV_texgen_reflection</b> OpenGL extension
+and <b>texture coordinate transformation</b> to automatically calculate 
+the texture coordinates for the Dual-Paraboloid Environment Mapping.
+The demo also utilizes <b>GL_NV_register_combiners</b> extension if available.
+This extension enables the environment mapping to be done in
+hardware-accelerated single-pass textureing.</p>
+<p>
+You may also want to check out my new demo on
+<a href="https://web.archive.org/web/20040820162643/http://cgi3.tky.3web.ne.jp/~tkano/DynamicParaboloid.shtml"><b>Dynamic Dual-Paraboloid Environment Mapping</b></a><b>.
+
+</b></p></td>
+<td>
+<img src="Dual-Paraboloid%20Environment%20Mapping_files/paraboloid1.jpg" width="240" height="180"><br><br>
+<img src="Dual-Paraboloid%20Environment%20Mapping_files/paraboloid2.jpg" width="240" height="180">
+</td>
+</tr>
+<tr><td colspan="2">
+
+<h3>System Requirements</h3>
+<ul>
+<li>Intel or x86 compatible CPU.
+</li><li>Microsoft Windows 95, 98, NT or 2000.
+</li><li>OpenGL 1.1 or later.
+</li><li>A video card that supports <b>GL_NV_texgen_reflection</b> or <b>GL_EXT_texture_cube_map</b> OpenGL extension.
+</li></ul>
+<br>
+
+<h3>Download</h3>
+<ul>
+<li><b>Version 1.01</b> (May 9, 2000) ···
+    <a href="https://web.archive.org/web/20040820162643/http://www3.tky.3web.ne.jp/~tkano/archives/paraboloid101.zip"> paraboloid101.zip</a> (332,806 bytes)
+</li></ul>
+<br>
+
+<hr noshade="noshade" size="1" color="black">
+<br>
+
+<h3>References</h3>
+<ul>
+<li>Wolfgang Heidrich, Hans-Peter Seidel, "View-independent Environment Maps,"
+    In <i>Proceedings of the Eurographics/Siggraph Workshop on Graphics Hardware '98</i>,
+    Lisbon, Portugal, August 31-September 1, 1998, pp. 39-45.
+    <a href="https://web.archive.org/web/20040820162643/http://www.cs.ubc.ca/~heidrich/Papers/">http://www.cs.ubc.ca/~heidrich/Papers/</a>
+</li><li>Wolfgang Heidrich, <i>High-quality Shading and Lighting for Hardware-accelerated Rendering</i>,
+    Ph.D. Thesis, University of Erlangen, Computer Graphics Group, 1999.
+    <a href="https://web.archive.org/web/20040820162643/http://www.cs.ubc.ca/~heidrich/Papers/">http://www.cs.ubc.ca/~heidrich/Papers/</a>
+</li></ul>
+
+</td></tr>
+</tbody></table>
+
+<hr noshade="noshade" size="1" color="black">
+<table width="100%" cellpadding="0" cellspacing="0"><tbody><tr>
+<td>Copyright © 2000-2001 <a href="https://web.archive.org/web/20040820162643/mailto:tkano@tky3.3web.ne.jp">Tomohide Kano</a></td>
+<td align="right"><a href="https://web.archive.org/web/20040820162643/http://cgi3.tky.3web.ne.jp/~tkano/">Back to Top Page</a></td>
+</tr></tbody></table>
+
+<!--27898-->
+
+
+
+</body></html>
+<!--
+     FILE ARCHIVED ON 16:26:43 Aug 20, 2004 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 15:29:57 Jun 17, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.681
+  exclusion.robots: 0.065
+  exclusion.robots.policy: 0.052
+  esindex: 0.012
+  cdx.remote: 7.671
+  LoadShardBlock: 1734.423 (3)
+  PetaboxLoader3.resolve: 1684.568 (4)
+  PetaboxLoader3.datanode: 129.919 (4)
+  load_resource: 145.79
+  nav: 0.136 (6)
+-->

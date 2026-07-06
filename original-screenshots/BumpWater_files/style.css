@@ -1,0 +1,96 @@
+
+body
+{
+  background-color: #EEEEEE;
+  background-image: url(/web/20040807103838im_/http://cgi3.tky.3web.ne.jp/~tkano/img/stone.jpg);
+  font-family: Arial;
+}
+
+a:link    { color:#003399; text-decoration:none; }
+a:visited { color:#003399; text-decoration:none; }
+a:hover   { color:#0033AA; text-decoration:underline; background-color:#DDDDDD; }
+
+a.img:hover   { background-color:transparent; }
+a         img.border { border-width:2px; }
+a:link    img.border { border-color:#003399; }
+a:visited img.border { border-color:#003399; }
+a:hover   img.border { border-color:#0033AA; }
+
+h1
+{
+  color: #222244;
+  font-size: 24pt;
+  white-space: nowrap;
+  margin-top: 0px;
+  margin-bottom: 30px;
+}
+
+h3
+{
+  color: #222244;
+  font-size: 14pt;
+  white-space: nowrap;
+  margin-top: 0px;
+  margin-bottom: 15px;
+}
+
+h4
+{
+  color: #222244;
+  font-size: 12pt;
+  white-space: nowrap;
+  margin-top: 0px;
+  margin-bottom: 15px;
+}
+
+th, td
+{
+  font-size: 10pt;
+}
+
+td ul
+{
+  line-height: 15pt;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+td p
+{
+  line-height: 14pt;
+  text-indent: 0em;
+  margin-left: 15px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+table.eq td
+{
+  font-size: 10pt;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+/*
+     FILE ARCHIVED ON 10:38:38 Aug 07, 2004 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 15:30:01 Jun 17, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+*/
+/*
+playback timings (ms):
+  capture_cache.get: 0.449
+  captures_list: 0.492
+  exclusion.robots: 0.042
+  exclusion.robots.policy: 0.033
+  esindex: 0.009
+  cdx.remote: 10.558
+  LoadShardBlock: 42.259 (3)
+  PetaboxLoader3.datanode: 63.569 (4)
+  load_resource: 339.549
+  PetaboxLoader3.resolve: 272.977
+*/

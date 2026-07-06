@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RigidBody 1.06 — Original vs Reconstruction</title>
+<style>
+    body { background:#111; color:#ddd; font-family: Georgia, serif; margin:0; padding:24px; }
+    h1 { font-size:22px; font-weight:normal; text-align:center; margin:8px 0 2px; }
+    p.sub { text-align:center; color:#888; font-size:13px; margin:0 0 22px; }
+    .row { display:flex; gap:14px; justify-content:center; align-items:stretch; margin-bottom:26px; flex-wrap:wrap; }
+    .cell { background:#1a1a1a; border:1px solid #333; border-radius:6px; padding:10px 10px 6px; text-align:center; }
+    .cell img { width:420px; max-width:44vw; height:auto; display:block; border-radius:3px;
+                image-rendering:auto; }
+    .cell .cap { font-size:12px; color:#999; padding:6px 0 2px; }
+    .scene { text-align:center; font-size:16px; color:#eee; margin:0 0 8px;
+             border-bottom:1px solid #2c2c2c; padding-bottom:4px; }
+    .orig img { }
+</style>
+</head>
+<body>
+    <h1>RigidBody 1.06 — Tomohide Kano (2000)</h1>
+    <p class="sub">left: original Win32 screenshots &nbsp;·&nbsp; right: reconstruction on freeglut-SDL2/GLES2 + gl4es (2026)</p>
+
+    <div class="scene">Billiards</div>
+    <div class="row">
+        <div class="cell orig"><img src="compare/orig-billiards.jpg" alt="original billiards"><div class="cap">original (billiard.jpg, 240&times;180)</div></div>
+        <div class="cell"><img src="compare/recon-billiards.png" alt="reconstructed billiards"><div class="cap">reconstruction, scene 0</div></div>
+    </div>
+
+    <div class="scene">Rail and Balls</div>
+    <div class="row">
+        <div class="cell orig"><img src="compare/orig-rail.jpg" alt="original rail and balls"><div class="cap">original (rail.jpg, 240&times;180)</div></div>
+        <div class="cell"><img src="compare/recon-rail.png" alt="reconstructed rail and balls"><div class="cap">reconstruction, scene 3</div></div>
+    </div>
+
+    <div class="scene">Dominoes</div>
+    <div class="row">
+        <div class="cell orig"><img src="compare/orig-dominoes.jpg" alt="original dominoes"><div class="cap">original (domino.jpg, 240&times;180)</div></div>
+        <div class="cell"><img src="compare/recon-dominoes.png" alt="reconstructed dominoes"><div class="cap">reconstruction, scene 10 (t&asymp;7s)</div></div>
+    </div>
+
+    <div class="scene">Rings</div>
+    <div class="row">
+        <div class="cell orig"><img src="compare/orig-rings.jpg" alt="original rings"><div class="cap">original (rings.jpg, 240&times;180)</div></div>
+        <div class="cell"><img src="compare/recon-rings.png" alt="reconstructed rings"><div class="cap">reconstruction, scene 9 (t&asymp;6s, interlocked chain)</div></div>
+    </div>
+</body>
+</html>

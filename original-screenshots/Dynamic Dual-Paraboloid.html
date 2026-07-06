@@ -1,0 +1,147 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html lang="en" style="--wm-toolbar-height: 127px;" class=" idc0_343 udfngwsuyxl"><head><script src="Dynamic%20Dual-Paraboloid_files/athena.js" type="text/javascript"></script>
+<script type="text/javascript">window.addEventListener('DOMContentLoaded',function(){var v=archive_analytics.values;v.service='wb';v.server_name='wwwb-app258.us.archive.org';v.server_ms=559;archive_analytics.send_pageview({});});</script>
+<script type="text/javascript" src="Dynamic%20Dual-Paraboloid_files/bundle-playback.js" charset="utf-8"></script>
+<script type="text/javascript" src="Dynamic%20Dual-Paraboloid_files/wombat.js" charset="utf-8"></script>
+<script>window.RufflePlayer=window.RufflePlayer||{};window.RufflePlayer.config={"autoplay":"on","unmuteOverlay":"hidden","showSwfDownload":true};</script>
+<script type="text/javascript" src="Dynamic%20Dual-Paraboloid_files/ruffle.js"></script>
+<script type="text/javascript">
+    __wm.init("https://web.archive.org/web");
+  __wm.wombat("http://cgi3.tky.3web.ne.jp:80/~tkano/DynamicParaboloid.shtml","20040821015501","https://web.archive.org/","web","https://web-static.archive.org/_static/",
+	      "1093053301");
+</script>
+<link rel="stylesheet" type="text/css" href="Dynamic%20Dual-Paraboloid_files/banner-styles.css">
+<link rel="stylesheet" type="text/css" href="Dynamic%20Dual-Paraboloid_files/iconochive.css">
+<!-- End Wayback Rewrite JS Include -->
+
+<title>Dynamic Dual-Paraboloid</title>
+<meta http-equiv="Content-Type" content="text/html; charset=windows-1252">
+<meta http-equiv="Content-Style-Type" content="text/css">
+<link rel="stylesheet" type="text/css" href="Dynamic%20Dual-Paraboloid_files/style.css">
+</head>
+
+<body><!-- BEGIN WAYBACK TOOLBAR INSERT -->
+<script>__wm.rw(0);</script>
+<div id="wm-ipp-base" lang="en" style="display: block; direction: ltr; height: 127px;" toolbar-mode="auto">
+</div><div id="wm-ipp-print">The Wayback Machine - https://web.archive.org/web/20040821015501/http://cgi3.tky.3web.ne.jp:80/~tkano/DynamicParaboloid.shtml</div>
+<script type="text/javascript">//<![CDATA[
+__wm.bt(775,27,25,2,"web","http://cgi3.tky.3web.ne.jp/~tkano/DynamicParaboloid.shtml","20040821015501",1996,"https://web-static.archive.org/_static/",["https://web-static.archive.org/_static/css/banner-styles.css?v=1utQkbB3","https://web-static.archive.org/_static/css/iconochive.css?v=3PDvdIFv"], false);
+  __wm.rw(1);
+//]]></script>
+<!-- END WAYBACK TOOLBAR INSERT -->
+ 
+
+<table width="100%" cellpadding="10">
+<tbody><tr valign="top">
+<td width="100%">
+
+<h1>Dynamic Dual-Paraboloid<br>Environment Mapping</h1>
+
+<h3>Keywords</h3>
+<ul>
+<li>Nonlinear Transform using Vertex Shader.
+</li><li>Dynamic Environment Mapping.
+</li><li>Dual-Paraboloid Environment Mapping.
+</li><li>View-Independent Environment Mapping.
+</li><li>Automatic Mipmap Generation.
+</li><li>Fresnel Effect.
+</li></ul>
+<br>
+
+<h3>Usage</h3>
+
+<ul>
+<li><b>Left Mouse Button</b> ··· Rotate camera.
+</li><li><b>Shift + Left Mouse Button</b> ··· Rotate object.
+</li><li><b>Right Mouse Button</b> ··· Move camera back and forth.
+</li><li><b>Keyboard</b> ··· You can use keyboard shortcuts to menu items.
+</li></ul>
+<br>
+
+<h3>System Requirements</h3>
+<ul>
+<li>Intel or x86 compatible CPU.
+</li><li>Microsoft Windows 98, ME, 2000, or XP.
+</li><li>DirectX 8.0 or later.
+</li><li>A video card that supports <b>Vertex Shader 1.1</b> and <b>Pixel Shader 1.1</b>.
+</li></ul>
+<br>
+
+<h3>Known Issues</h3>
+<ul>
+<li>Currently, the demo works correctly only on <b>NVIDIA GeForce3</b> series. 
+</li><li>It does not work properly on <b>ATI RADEON 8500</b>. Mipmaps are broken, and texture coordinates for paraboloid maps are incorrect.
+</li><li><b>DirectX Reference Rasterizer</b> cannot be used.
+</li></ul>
+<br>
+
+<h3>Download</h3>
+<ul>
+<li><b>Version 1.0</b> (Sep 1, 2001) ··· <a href="https://web.archive.org/web/20040821015501/http://www3.tky.3web.ne.jp/~tkano/archives/DynamicParaboloid.zip">DynamicParaboloid.zip</a> (556,176 bytes)
+</li></ul>
+
+</td>
+<td>
+
+<table cellpadding="2">
+<tbody><tr><td><img src="Dynamic%20Dual-Paraboloid_files/dynamicpara1.jpg" width="320" height="240"></td></tr>
+<tr><td><b>Figure 1:</b>&nbsp; Environment reflection only.  You can see
+ that the flying airplane and helicopter are clearly reflected in the 
+surface of the teapot.<br><br></td></tr>
+<tr><td><img src="Dynamic%20Dual-Paraboloid_files/dynamicpara2.jpg" width="320" height="240"></td></tr>
+<tr><td><b>Figure 2:</b>&nbsp; Diffuse reflection and environment reflection are blended together, based on Fresnel term. <i>Edge-on</i> surfaces are more reflective than front-facing surfaces. This enables us to exhibit a feeling of a varnished wooden teapot.<br><br></td></tr>
+<tr><td><a class="img" href="https://web.archive.org/web/20040821015501/http://cgi3.tky.3web.ne.jp/~tkano/img/dynamicpara3a.jpg"><img src="Dynamic%20Dual-Paraboloid_files/dynamicpara3.jpg" width="256" height="192"></a></td></tr>
+<tr><td><b>Figure 3:</b>&nbsp; The dual-paraboloid maps, including all 
+mipmap levels, are dynamically updated every frame. Note that the 
+texture maps shown above represent the same scene as that of Figure 1 
+(or Figure 2).</td></tr>
+</tbody></table>
+
+</td></tr>
+<tr><td colspan="2">
+
+<hr noshade="noshade" size="1" color="black">
+<br>
+
+<h3>References</h3>
+<ul>
+<li>Wolfgang Heidrich, and Hans-Peter Seidel, "View-independent Environment Maps," In <i>Proceedings of the Eurographics/Siggraph Workshop on Graphics Hardware '98</i>, Lisbon, Portugal, August 31-September 1, 1998, pp. 39-45. <a href="https://web.archive.org/web/20040821015501/http://www.cs.ubc.ca/~heidrich/Papers/">http://www.cs.ubc.ca/~heidrich/Papers/</a>
+</li><li>Wolfgang Heidrich, <i>High-quality Shading and Lighting for Hardware-accelerated Rendering</i>, Ph.D. Thesis, University of Erlangen, Computer Graphics Group, 1999. <a href="https://web.archive.org/web/20040821015501/http://www.cs.ubc.ca/~heidrich/Papers/">http://www.cs.ubc.ca/~heidrich/Papers/</a>
+</li><li>Tom McReynolds, and David Blythe, <i>Advanced Graphics Programming Techniques Using OpenGL</i>, SIGGRAPH '99 course note, <a href="https://web.archive.org/web/20040821015501/http://www.opengl.org/developers/code/sig99/advanced99/notes/">http://www.opengl.org/developers/code/sig99/advanced99/notes/</a>
+</li></ul>
+
+</td></tr>
+</tbody></table>
+
+<hr noshade="noshade" size="1" color="black">
+<table width="100%" cellpadding="0" cellspacing="0"><tbody><tr>
+<td>Copyright © 2001 <a href="https://web.archive.org/web/20040821015501/mailto:tkano@tky3.3web.ne.jp">Tomohide Kano</a></td>
+<td align="right"><a href="https://web.archive.org/web/20040821015501/http://cgi3.tky.3web.ne.jp/~tkano/">Back to Top Page</a></td>
+</tr></tbody></table>
+
+<!--32121-->
+
+
+
+</body></html>
+<!--
+     FILE ARCHIVED ON 01:55:01 Aug 21, 2004 AND RETRIEVED FROM THE
+     INTERNET ARCHIVE ON 15:29:57 Jun 17, 2026.
+     JAVASCRIPT APPENDED BY WAYBACK MACHINE, COPYRIGHT INTERNET ARCHIVE.
+
+     ALL OTHER CONTENT MAY ALSO BE PROTECTED BY COPYRIGHT (17 U.S.C.
+     SECTION 108(a)(3)).
+-->
+<!--
+playback timings (ms):
+  captures_list: 0.487
+  exclusion.robots: 0.044
+  exclusion.robots.policy: 0.035
+  esindex: 0.009
+  cdx.remote: 9.056
+  LoadShardBlock: 115.121 (3)
+  PetaboxLoader3.resolve: 412.138 (3)
+  PetaboxLoader3.datanode: 73.053 (4)
+  load_resource: 414.474
+  nav: 0.133 (6)
+-->

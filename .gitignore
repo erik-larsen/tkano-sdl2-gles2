@@ -1,0 +1,15 @@
+# OS cruft
+.DS_Store
+
+# build outputs (native per-platform dirs + generated wasm artifacts;
+# web/rigidbody.html and web/compare* are hand-maintained)
+*.o
+*.dSYM/
+/rigidbody
+bin-*/
+web/rigidbody.js
+web/rigidbody.wasm
+web/rigidbody.data
+
+# local Claude Code permissions (machine-specific)
+.claude/settings.local.json
