@@ -8,9 +8,11 @@
 # PATH, e.g. `brew install sdl2`) and emcc for web builds (SDL2 comes from
 # Emscripten's port).
 #
-#   make            native build  -> ./bin-<os>-<arch>/rigidbody
+#   make            native + web builds (web is skipped with a notice if
+#                   emcc is missing and no emsdk is found at $(EMSDK))
+#   make native     native build  -> ./bin-<os>-<arch>/rigidbody
 #   make run        build + run native (cwd = this dir, so *.bmp resolve)
-#   make browser    Emscripten    -> ./web/rigidbody.js  (loaded by ./web/rigidbody.html)
+#   make web        Emscripten    -> ./web/rigidbody.js  (loaded by ./web/rigidbody.html)
 #   make clean
 #
 # Every dep path is ?= so an external tree can be swapped in, e.g.
@@ -19,6 +21,10 @@
 APPNAME = rigidbody
 SRC     = engine_physics.c engine_scene.c engine_shapes.c engine_render.c rigidbody_glut.c
 ASSETS  = body.bmp floor.bmp env.bmp
+
+# emsdk location used to auto-activate emcc for the web build when it isn't
+# already on PATH. Override with: make EMSDK=/path/to/emsdk
+EMSDK ?= $(HOME)/Github/emsdk
 
 # ---- platform detection ----
 OS := $(shell uname -s)
@@ -105,11 +111,27 @@ EM_SDL_FLAGS    = -s USE_SDL=2 -s FULL_ES2=1
 EM_OUTPUT_FLAGS = -s ALLOW_MEMORY_GROWTH=1 -s EXIT_RUNTIME=0
 EM_INCS = -I$(GL4ES_INC) -I$(FREEGLUT_INC) -DFREEGLUT_SDL2_GL4ES -DFREEGLUT_STATIC
 
-all: native
+all: native web
 
 native: $(APP)
 
-$(BIN_DIR) $(WEB_DIR):
+# web: build $(EM_OUT) with emcc from PATH, or auto-activate emsdk from
+# $(EMSDK); otherwise skip with a notice so the native workflow stands alone.
+# (Recursive make is used so the emsdk env applies to the sub-invocation only.)
+web:
+	@if command -v emcc >/dev/null 2>&1; then \
+		$(MAKE) browser; \
+	elif [ -f "$(EMSDK)/emsdk_env.sh" ]; then \
+		echo "web: activating emsdk from $(EMSDK)"; \
+		. "$(EMSDK)/emsdk_env.sh" >/dev/null 2>&1 && $(MAKE) browser; \
+	else \
+		echo "web: SKIPPED - emcc not on PATH and no emsdk at $(EMSDK)"; \
+		echo "web: install emsdk (https://emscripten.org) and 'source emsdk_env.sh', or pass EMSDK=/path/to/emsdk"; \
+	fi
+
+# (no rule for $(WEB_DIR): "./web" would normalize to "web" and collide with
+# the phony web target above; the emcc recipe mkdirs it instead)
+$(BIN_DIR):
 	mkdir -p $@
 
 # ---- native link ----
@@ -130,11 +152,12 @@ run: native
 	LD_LIBRARY_PATH=$(GLES_LIBS_PATH) $(APP)
 
 # ---- emscripten ----
-# emcc emits traveller.js/.wasm ONLY -- never traveller.html -- so the
+# emcc emits rigidbody.js/.wasm/.data ONLY -- never rigidbody.html -- so the
 # hand-maintained page ($(WEB_PAGE)) survives rebuilds and `make clean`.
 browser: $(EM_OUT)
 
-$(EM_OUT): $(SRC) engine.h RigidBody.h $(ASSETS) | $(WEB_DIR)
+$(EM_OUT): $(SRC) engine.h RigidBody.h $(ASSETS)
+	@mkdir -p $(WEB_DIR)
 	@test -f "$(EM_FREEGLUT_LIB)" || { echo "ERROR: $(EM_FREEGLUT_LIB) not found -- run ./deps/refresh.sh or set EM_FREEGLUT_LIB."; exit 1; }
 	@test -f "$(EM_GL4ES_LIB)" || { echo "ERROR: $(EM_GL4ES_LIB) not found -- run ./deps/refresh.sh or set EM_GL4ES_LIB."; exit 1; }
 	@test -f "$(EM_GLUES_LIB)" || { echo "ERROR: $(EM_GLUES_LIB) not found -- run ./deps/refresh.sh or set EM_GLUES_LIB."; exit 1; }
@@ -152,4 +175,4 @@ clean:
 	rm -rf $(BIN_DIR)
 	rm -f $(WEB_DIR)/$(APPNAME).js $(WEB_DIR)/$(APPNAME).wasm $(WEB_DIR)/$(APPNAME).data
 
-.PHONY: all native browser run run-browser clean
+.PHONY: all native web browser run run-browser clean

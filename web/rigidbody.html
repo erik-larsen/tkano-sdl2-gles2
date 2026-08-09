@@ -1,28 +1,228 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="utf-8">
-        <title>RigidBody 1.06 (GLUT port)</title>
-        <style>
-            .fullwindow {
-                position: absolute;
-                top: 0px;
-                left: 0px;
-                margin: 0px;
-                border: 0;
-                width: 100%;
-                height: 100%;
-                overflow: hidden;
-                display: block;
-            }
-        </style>
-    </head>
-    <body style="background-color: #000000;">
-        <canvas class = "fullwindow" id="canvas" oncontextmenu="event.preventDefault()"/>
-        <script type="text/javascript">
-            var Module = {};
-            Module.canvas = document.getElementById('canvas');
-        </script>
-        <script async type="text/javascript" src="./rigidbody.js"></script>
-    </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RigidBody 1.06 — rigid body physics in WebGL</title>
+
+<style>
+  :root {
+    --bg:     #16181d;
+    --panel:  #1d2026;
+    --line:   #2c3038;
+    --ink:    #e8e6df;
+    --muted:  #8b8f98;
+    --accent: #e0a458;
+    --bad:    #d4756b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    overflow: hidden;
+    /* dragging is the primary control; never let it select overlay text */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Full-window canvas; header/footer float on top of it. Text stays readable
+     over arbitrary scene content via gradient scrims, and the bars are
+     click-through (pointer-events) so they never steal drag input —
+     only the source link re-enables hit testing. */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 2;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px 28px;
+    background: linear-gradient(rgba(13, 15, 19, .82), rgba(13, 15, 19, 0));
+    pointer-events: none;
+  }
+  header h1 {
+    font-size: 14px;
+    color: #fff;
+  }
+  header h1 .accent { color: var(--accent); }
+  header p {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Canvas frame */
+  .frame {
+    position: fixed;
+    inset: 0;
+    background: var(--panel);
+  }
+  canvas#canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+    outline: none;
+    background: #000;
+  }
+  canvas#canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+
+  /* Overlay: loader, errors */
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 18px;
+    background: var(--panel);
+    text-align: center;
+    padding: 24px;
+  }
+  .overlay[hidden] { display: none; }
+
+  /* Signature: a rack of billiard balls that pulses while loading */
+  .balls {
+    display: grid;
+    grid-template-columns: repeat(5, 14px);
+    gap: 5px;
+    justify-items: center;
+  }
+  .balls span {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--line);
+    animation: ballin 1.6s infinite;
+  }
+  .balls span:nth-child(odd)  { animation-delay: .2s; }
+  .balls span:nth-child(3n)   { animation-delay: .55s; }
+  .balls span:nth-child(4n+2) { animation-delay: .9s; }
+  @keyframes ballin {
+    0%, 100% { background: var(--line); }
+    50%      { background: var(--accent); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .balls span { animation: none; background: var(--accent); opacity: .5; }
+  }
+
+  #status {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 1.2em;
+  }
+  .overlay.error .balls span { animation: none; background: var(--bad); opacity: .35; }
+  .overlay.error h2 { font-size: 15px; color: var(--bad); font-family: var(--mono); }
+  .overlay.error p  { font-size: 13px; color: var(--muted); max-width: 46ch; line-height: 1.5; }
+  .overlay.error code { color: var(--ink); }
+
+  footer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    padding: 28px 20px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    background: linear-gradient(rgba(13, 15, 19, 0), rgba(13, 15, 19, .82));
+    pointer-events: none;
+  }
+  footer b { color: var(--ink); font-weight: 600; }
+  footer a { color: var(--accent); text-decoration: none; pointer-events: auto; }
+  footer a:hover, footer a:focus-visible { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RigidBody <span class="accent">1.06</span></h1>
+  <p>Tomohide Kano's 2000 rigid body demo, reconstructed for WebGL</p>
+</header>
+
+<div class="frame">
+  <!-- Emscripten/SDL render target. tabindex so the canvas can take keyboard
+       focus for the arrow-key camera without the page scrolling instead. -->
+  <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+
+  <div class="overlay" id="overlay">
+    <div class="balls" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div id="status" role="status">Preparing…</div>
+  </div>
+</div>
+
+<footer>
+  <span><b>fling</b> drag</span>
+  <span><b>follow</b> 0–9</span>
+  <span><b>orbit</b> arrows</span>
+  <span><b>zoom</b> ,/.</span>
+  <span><b>scene</b> n</span>
+  <span><b>pause</b> p</span>
+  <span><b>reset</b> r</span>
+  <span style="margin-left:auto"><a href="https://github.com/erik-larsen/tkano-rigid-body-sdl2-gles2">source</a></span>
+</footer>
+
+<script>
+  var overlayEl = document.getElementById('overlay');
+  var statusEl  = document.getElementById('status');
+
+  function showError(title, html) {
+    overlayEl.classList.add('error');
+    overlayEl.hidden = false;
+    overlayEl.innerHTML =
+      '<div class="balls" aria-hidden="true">' + '<span></span>'.repeat(10) + '</div>' +
+      '<h2>' + title + '</h2><p>' + html + '</p>';
+  }
+
+  var Module = {
+    canvas: document.getElementById('canvas'),
+
+    setStatus: function (text) {
+      if (overlayEl.classList.contains('error')) return;
+      statusEl.textContent = text || '';
+    },
+
+    monitorRunDependencies: function (left) {
+      if (left > 0) Module.setStatus('Loading… (' + left + ' dependencies)');
+    },
+
+    onRuntimeInitialized: function () {
+      overlayEl.hidden = true;
+      Module.canvas.focus();
+    },
+
+    print:    function (t) { console.log(t); },
+    printErr: function (t) { console.error(t); },
+
+    onAbort: function (what) {
+      showError('Application crashed',
+        'The runtime aborted: <code>' + String(what) + '</code>. ' +
+        'See the browser console for details.');
+    }
+  };
+
+  Module.setStatus('Downloading…');
+
+  window.addEventListener('error', function () {
+    if (!overlayEl.hidden && !overlayEl.classList.contains('error'))
+      Module.setStatus('Error — see console');
+  });
+
+  // Keep arrow keys / space / home / end from scrolling the page while the
+  // canvas has focus.
+  Module.canvas.addEventListener('keydown', function (e) {
+    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','Home','End'].indexOf(e.key) !== -1)
+      e.preventDefault();
+  });
+</script>
+
+<script async src="rigidbody.js"></script>
+
+</body>
 </html>

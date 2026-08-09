@@ -111,6 +111,13 @@ static void display(void){
 
 // camera key hold-state (GLUT special keys)
 static int g_kLeft=0,g_kRight=0,g_kUp=0,g_kDown=0,g_kHome=0,g_kEnd=0;
+// zoom key hold-state (port addition): ,/< zoom out, ./> zoom in. Set on
+// keydown, cleared on keyup, and ALSO dropped by a watchdog when key events
+// stop arriving: environments that lose keyups (virtual keyboards, synthetic
+// events) must not leave zoom running. Autorepeat keydowns re-arm it, so a
+// real held key stays continuous.
+static int g_zoomDir = 0, g_zoomMs = 0;
+#define ZOOM_HOLD_TIMEOUT_MS 1000
 
 // ---- idle (tick/ComputeStepAndSimulate @0x4023e0) ----
 // The original ticks EVERY frame (paused or not): dt EMA, mouse-velocity EMA,
@@ -137,8 +144,11 @@ static void idle(void){
     int mode = (g_modCtrl || g_btnL) ? 1 : ((g_modShift || g_btnM) ? 2 : 0);
     World_SetDragInput(g_world, g_dragVX, g_dragVY, mode);
 
-    // camera orbit from held arrow/home/end keys (FUN_00403400)
-    World_OrbitInput(g_world, g_kRight-g_kLeft, g_kUp-g_kDown, g_kEnd-g_kHome);
+    // camera orbit from held arrow/home/end keys (FUN_00403400) + ,/. zoom
+    int zoom  = (g_zoomDir && now - g_zoomMs < ZOOM_HOLD_TIMEOUT_MS) ? g_zoomDir : 0;
+    int ddist = g_kEnd - g_kHome + zoom;
+    World_OrbitInput(g_world, g_kRight-g_kLeft, g_kUp-g_kDown,
+                     ddist < -1 ? -1 : (ddist > 1 ? 1 : ddist));
 
     g_externalTorque = v3(0,0,0);
     World_Step(g_world, g_dtSmoothed, /*paused=*/!g_animating);
@@ -163,13 +173,29 @@ static void specialUp(int k, int x, int y){ (void)x;(void)y;
                case GLUT_KEY_UP:g_kUp=0;break; case GLUT_KEY_DOWN:g_kDown=0;break;
                case GLUT_KEY_HOME:g_kHome=0;break; case GLUT_KEY_END:g_kEnd=0;break; } }
 
-// ---- keyboard: digits select body (-/= selects the cue), f = follow,
+// restore the startup view (Camera_Init @0x402f90): eye (0,-150,100) looking
+// at (0,0,0.5), smoothing velocities zeroed; dist/yaw/pitch are re-derived
+// from eye/center by the next camera tick. Also drops follow (GrabBody with
+// an out-of-range index clears hasPicked) and any zoom hold.
+static void ResetView(void){
+    Camera* cm = World_Cam(g_world);
+    memset(cm, 0, sizeof(*cm));
+    cm->eye[0]=0; cm->eye[1]=-150; cm->eye[2]=100;
+    cm->center[0]=0; cm->center[1]=0; cm->center[2]=0.5f;
+    World_GrabBody(g_world, 9999);
+    g_zoomDir = 0;
+}
+
+// ---- keyboard: digits follow body N (-/minus follows the cue), f = follow
+//      toggle, ,/. zoom hold (port addition), r = reset scene + view,
 //      space = single step when paused, pause/p toggles, e = env, h = shadows
 static void keyboard(unsigned char k, int x, int y){
     (void)x;(void)y;
     if (k >= '0' && k <= '9'){ World_GrabBody(g_world, k - '0'); return; } // @0x40b920
     switch (k){
-        case '-': World_GrabBody(g_world, -1); break;     // numpad-minus: pick the cue
+        case '-': World_GrabBody(g_world, -1); break;     // numpad-minus: follow the cue
+        case ',': case '<': g_zoomDir =  1; g_zoomMs = glutGet(GLUT_ELAPSED_TIME); break;
+        case '.': case '>': g_zoomDir = -1; g_zoomMs = glutGet(GLUT_ELAPSED_TIME); break;
         case 'f': World_ToggleFollow(g_world); break;     // accelerator 'F' -> 0x9C4D
         case 'p': g_animating = !g_animating; break;      // Pause key -> 0x9C42
         case ' ': if (!g_animating) World_Step(g_world, g_dtSmoothed, 0); // 0x9C43 single step
@@ -177,9 +203,17 @@ static void keyboard(unsigned char k, int x, int y){
         case 'e': World_SetEnvMode(g_world, !World_EnvMode(g_world)); break; // 0x9C4A env toggle
         case 'h': World_ToggleShadow(g_world); break;     // shadow mode 0x9C4C/51/52
         case 'n': World_CycleScene(g_world,  1); break;   // alias of F1
+        case 'r': World_Reset(g_world); ResetView(); break; // F3 + view reset
         case 27 : exit(0);                                // 0x9C44 (Exit)
     }
     glutPostRedisplay();
+}
+// Deliberately inert beyond the zoom flag: keyup delivery is less reliable
+// than keydown (lost entirely for events without physical scancodes), so
+// nothing here may trigger actions -- it only ends the zoom hold.
+static void keyboardUp(unsigned char k, int x, int y){
+    (void)x;(void)y;
+    switch (k){ case ',': case '<': case '.': case '>': g_zoomDir = 0; }
 }
 
 // ---- mouse (WM_MOUSEMOVE @0x401f30: x/w, -y/h -- only Y is negated) ----
@@ -266,6 +300,7 @@ int main(int argc, char** argv){
     glutDisplayFunc(display);
     glutReshapeFunc(reshape);
     glutKeyboardFunc(keyboard);
+    glutKeyboardUpFunc(keyboardUp);
     glutSpecialFunc(special);
     glutSpecialUpFunc(specialUp);
     glutMouseFunc(mouseButton);
