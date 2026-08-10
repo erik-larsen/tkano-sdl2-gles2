@@ -1,4 +1,4 @@
-# Tomohide Kano's RigidBody physics demo, reconstructed in C/SDL2/GLES2
+# TKano's RigidBody demo
 
 ![screenshot](media/screenshot.png)
 
