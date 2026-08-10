@@ -1,0 +1,66 @@
+name: Deploy to GitHub Pages
+
+# Builds the Emscripten/WebGL target and publishes web/ to GitHub Pages.
+# Generated artifacts (.wasm/.js/.data) never get committed to the repo --
+# they are built fresh here from the committed sources and vendored libs,
+# and uploaded alongside the hand-maintained web/rigidbody.html and the
+# original-vs-reconstruction comparison page.
+#
+# Emscripten is pinned to the version the vendored wasm static libs
+# (deps/gl4es, deps/glues) were built with.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # allow manual runs from the Actions tab
+
+# Allow this workflow to publish a Pages deployment.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; don't cancel an in-progress one mid-publish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 6.0.0
+          actions-cache-folder: emsdk-cache
+
+      - name: Build web target
+        run: make browser
+
+      - name: Verify build output
+        run: |
+          test -f web/rigidbody.html
+          test -f web/rigidbody.js
+          test -f web/rigidbody.wasm
+          test -f web/rigidbody.data
+          test -f web/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
