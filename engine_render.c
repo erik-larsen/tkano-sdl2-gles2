@@ -18,13 +18,10 @@
 // =============================================================================
 #include "engine.h"
 #include <string.h>
-#if defined(__APPLE__) && !defined(FREEGLUT_SDL2_GL4ES)
-  #include <GLUT/glut.h>
-#else
-  #include <GL/glut.h>
-#endif
+#include <GL/gl.h>
+#include <GL/glu.h>
 
-// textures live in the host (rigidbody_glut.c)
+// textures live in the host (rigidbody_sdl.c)
 extern GLuint g_texEnv, g_texFloor, g_texBody;
 
 // =============================================================================

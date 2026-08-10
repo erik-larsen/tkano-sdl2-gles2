@@ -17,10 +17,13 @@ files on a GLUT host.  See [Implementation](#implementation) for how, and
 original versus the reconstruction.
 
 The port runs on a stack chosen for portability to both native and web
-targets: [freeglut-sdl2-ogles2](https://github.com/sgi-demos/freeglut-sdl2-ogles2)
-(GLUT on SDL2/GLES2) + [gl4es](https://github.com/ptitSeb/gl4es) (OpenGL 1.x
-over GLES2) + GLU-ES, with GLES2 provided natively by ANGLE and in the
-browser by WebGL.
+targets: SDL2 for windowing and input, [gl4es](https://github.com/ptitSeb/gl4es)
+(OpenGL 1.x over GLES2) + GLU-ES for the original's immediate-mode rendering,
+with GLES2 provided natively by ANGLE and in the browser by WebGL. The
+original's Win32 popup menu is reproduced by `context_menu.c`, a small
+self-contained SDL2 + SDL_ttf context-menu library drawn in-scene (with both
+GL1 and GLES2 render backends, so it lifts cleanly into plain
+SDL2 + OpenGL ES 2.0 apps).
 
 Goals:
 
@@ -68,9 +71,10 @@ requirement for a native build is SDL2.
 
 ### Mac
 
-Install [Homebrew](https://brew.sh/) if you don't have it, then SDL2:
+Install [Homebrew](https://brew.sh/) if you don't have it, then SDL2 and
+SDL2_ttf:
 ```bash
-brew install sdl2
+brew install sdl2 sdl2_ttf
 ```
 
 Build and run:
@@ -88,7 +92,7 @@ make run
 
 ```bash
 sudo apt update
-sudo apt install build-essential libsdl2-dev
+sudo apt install build-essential libsdl2-dev libsdl2-ttf-dev
 ```
 
 The vendored ANGLE libraries are mac-arm64 only; on Linux GLES2/EGL come from
@@ -101,7 +105,8 @@ make run
 ### Windows
 
 From an MSYS2 CLANG64 shell (see [hello-vt](https://github.com/erik-larsen/hello-vt#windows)
-for MSYS2 setup), install SDL2 with `pacman -S mingw-w64-clang-x86_64-SDL2`,
+for MSYS2 setup), install SDL2 with
+`pacman -S mingw-w64-clang-x86_64-SDL2 mingw-w64-clang-x86_64-SDL2_ttf`,
 point `GLES_LIBS_PATH` at a directory containing ANGLE's `libGLESv2.dll` and
 `libEGL.dll` (e.g. copied from Chrome or Edge), then `make`.
 
@@ -136,7 +141,7 @@ any static file server works.
 
 ## Implementation
 
-The reconstruction is five C files:
+The reconstruction is six C files:
 
 | File | Contents |
 |------|----------|
@@ -144,7 +149,8 @@ The reconstruction is five C files:
 | `engine_scene.c`   | The eleven scene builders, world stepping, camera |
 | `engine_shapes.c`  | Sphere/cylinder/torus tessellation and display lists |
 | `engine_render.c`  | Immediate-mode rendering, environment mapping, stencil shadows |
-| `rigidbody_glut.c` | GLUT host: window, input, menu, timing (replaces all Win32/WGL code) |
+| `rigidbody_sdl.c`  | SDL2 host: window/GLES2 context, gl4es bootstrap, input, timing (replaces all Win32/WGL code) |
+| `context_menu.c`   | Tiny SDL2 + SDL_ttf context-menu library (the original's Win32 popup menu), liftable into other projects |
 
 How the binary was reverse-engineered — a hand-rolled annotated disassembler
 on top of `objdump`, structure recovery from RTTI and constructors, parallel
@@ -165,7 +171,8 @@ Dependency provenance and how to re-vendor them is in
 - [hello-vt](https://github.com/erik-larsen/hello-vt) — virtual texturing on
   the same cross-platform SDL2/GLES2 + Emscripten approach, whose unified
   Makefile and web page style this repo follows.
-- [freeglut-sdl2-ogles2](https://github.com/sgi-demos/freeglut-sdl2-ogles2) —
-  the GLUT-on-SDL2/GLES2 port this app runs on.
+- [emscripten-sdl2-ogles2](https://github.com/erik-larsen/emscripten-sdl2-ogles2)
+  — minimal SDL2 + OpenGL ES 2.0 + Emscripten samples (context setup, text
+  rendering) that informed the SDL2 host and menu library here.
 - [gl4es](https://github.com/ptitSeb/gl4es) — OpenGL 1.x/2.x over GLES2,
   which makes the original immediate-mode GL code portable.

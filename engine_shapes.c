@@ -6,11 +6,8 @@
 //  for fidelity. Geometry/display-list building is portable immediate-mode GL.
 // =============================================================================
 #include "engine.h"
-#if defined(__APPLE__) && !defined(FREEGLUT_SDL2_GL4ES)
-  #include <GLUT/glut.h>
-#else
-  #include <GL/freeglut.h>   /* glutSolidCylinder is a freeglut extension */
-#endif
+#include <GL/gl.h>
+#include <GL/glu.h>
 
 extern GLuint g_texBody, g_texEnv;
 

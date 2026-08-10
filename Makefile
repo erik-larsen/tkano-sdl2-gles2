@@ -1,12 +1,12 @@
 # Makefile -- build the reconstructed RigidBody 1.06 demo (T. Kano) for
-# native (Mac/Linux/Win via ANGLE) and the browser (Emscripten), on the
-# freeglut SDL2/GLES2/gl4es port.
+# native (Mac/Linux/Win via ANGLE) and the browser (Emscripten), on a direct
+# SDL2 host with gl4es supplying the GL 1.x pipeline over GLES2.
 #
 # Headers and prebuilt libs are vendored under deps/ (see deps/README.md for
 # provenance and ./deps/refresh.sh to re-vendor), so this repo builds
-# standalone.  External requirements: SDL2 for native builds (sdl2-config on
-# PATH, e.g. `brew install sdl2`) and emcc for web builds (SDL2 comes from
-# Emscripten's port).
+# standalone.  External requirements: SDL2 + SDL2_ttf for native builds
+# (`brew install sdl2 sdl2_ttf`, sdl2-config on PATH) and emcc for web builds
+# (SDL2/SDL2_ttf come from Emscripten's ports).
 #
 #   make            native + web builds (web is skipped with a notice if
 #                   emcc is missing and no emsdk is found at $(EMSDK))
@@ -19,8 +19,9 @@
 #   make GL4ES_LIB=~/Github/gl4es/lib/libGL-native.a GL4ES_INC=~/Github/gl4es/include
 
 APPNAME = rigidbody
-SRC     = engine_physics.c engine_scene.c engine_shapes.c engine_render.c rigidbody_glut.c
-ASSETS  = body.bmp floor.bmp env.bmp
+SRC     = engine_physics.c engine_scene.c engine_shapes.c engine_render.c \
+          context_menu.c rigidbody_sdl.c
+ASSETS  = body.bmp floor.bmp env.bmp Inter-Medium.ttf
 
 # emsdk location used to auto-activate emcc for the web build when it isn't
 # already on PATH. Override with: make EMSDK=/path/to/emsdk
@@ -53,9 +54,6 @@ WEB_PAGE ?= $(WEB_DIR)/$(APPNAME).html
 
 # ---- vendored deps (all overridable; see deps/README.md) ----
 DEPS ?= ./deps
-FREEGLUT_INC    ?= $(DEPS)/freeglut/include
-FREEGLUT_LIB    ?= $(DEPS)/freeglut/lib/native/libglut.a
-EM_FREEGLUT_LIB ?= $(DEPS)/freeglut/lib/web/libglut.a
 GL4ES_INC       ?= $(DEPS)/gl4es/include
 GL4ES_LIB       ?= $(DEPS)/gl4es/lib/libGL-native.a
 EM_GL4ES_LIB    ?= $(DEPS)/gl4es/lib/libGL-web.a
@@ -67,9 +65,9 @@ EM_GLUES_LIB    ?= $(DEPS)/glues/lib/libglues-web.a
 # the system Mesa libs, on Windows at ANGLE DLLs)
 GLES_LIBS_PATH  ?= $(DEPS)/angle/lib-$(OS)-$(HW)
 
-# ---- SDL2 (system; web uses Emscripten's port) ----
+# ---- SDL2 + SDL2_ttf (system; web uses Emscripten's ports) ----
 SDL_INC  = $(shell sdl2-config --cflags)
-SDL_LIBS = $(shell sdl2-config --libs)
+SDL_LIBS = $(shell sdl2-config --libs) -lSDL2_ttf
 
 # ---- ANGLE GLES2 / EGL (static gl4es needs these supplied by the exe) ----
 GLES_LIBS   = -L$(GLES_LIBS_PATH) -lGLESv2 -lEGL
@@ -93,9 +91,9 @@ endef
 endif
 
 # gl4es include must precede SDL/system includes.
-# -DFREEGLUT_SDL2_GL4ES routes <GL/freeglut.h> to gl4es' GL headers.
-# -DFREEGLUT_STATIC: we link freeglut's static lib.
-INCS = -I$(GL4ES_INC) -I$(FREEGLUT_INC) $(SDL_INC) -DFREEGLUT_SDL2_GL4ES -DFREEGLUT_STATIC
+# CM_BACKEND_GL1: the context menu draws via gl4es' GL1 path, sharing the
+# app's GL state machine (raw GLES2 calls would corrupt gl4es' state cache).
+INCS = -I$(GL4ES_INC) $(SDL_INC) -DCM_BACKEND_GL1
 
 CC   = cc
 EMCC = emcc -s WASM=1
@@ -107,9 +105,9 @@ EM_OPT = -DNDEBUG -O2
 
 WARN = -Wall -Wextra -Wno-unused-parameter
 
-EM_SDL_FLAGS    = -s USE_SDL=2 -s FULL_ES2=1
+EM_SDL_FLAGS    = -s USE_SDL=2 -s USE_SDL_TTF=2 -s FULL_ES2=1
 EM_OUTPUT_FLAGS = -s ALLOW_MEMORY_GROWTH=1 -s EXIT_RUNTIME=0
-EM_INCS = -I$(GL4ES_INC) -I$(FREEGLUT_INC) -DFREEGLUT_SDL2_GL4ES -DFREEGLUT_STATIC
+EM_INCS = -I$(GL4ES_INC) -DCM_BACKEND_GL1
 
 all: native web
 
@@ -135,14 +133,13 @@ $(BIN_DIR):
 	mkdir -p $@
 
 # ---- native link ----
-# Order: app, freeglut, gl4es (static), then ANGLE GLES/EGL, SDL, libm.
+# Order: app, glues, gl4es (static), then ANGLE GLES/EGL, SDL, libm.
 # glues precedes gl4es because glues' glu* call gl4es' (m)gl* functions.
-$(APP): $(SRC) engine.h RigidBody.h | $(BIN_DIR)
-	@test -f "$(FREEGLUT_LIB)" || { echo "ERROR: $(FREEGLUT_LIB) not found -- run ./deps/refresh.sh or set FREEGLUT_LIB."; exit 1; }
+$(APP): $(SRC) engine.h RigidBody.h context_menu.h | $(BIN_DIR)
 	@test -f "$(GL4ES_LIB)" || { echo "ERROR: $(GL4ES_LIB) not found -- run ./deps/refresh.sh or set GL4ES_LIB."; exit 1; }
 	@test -f "$(GLUES_LIB)" || { echo "ERROR: $(GLUES_LIB) not found -- run ./deps/refresh.sh or set GLUES_LIB."; exit 1; }
 	$(CC) $(OPT) $(WARN) $(INCS) $(SRC) \
-		$(FREEGLUT_LIB) $(GLUES_LIB) $(GL4ES_LIB) \
+		$(GLUES_LIB) $(GL4ES_LIB) \
 		$(GLES_LIBS) $(GLES_LINK) $(SDL_LIBS) -lm $(CONSOLE_FLAGS) -o $@
 	$(call GLES_INSTALL)
 	@echo "BUILT (native): $@"
@@ -156,13 +153,12 @@ run: native
 # hand-maintained page ($(WEB_PAGE)) survives rebuilds and `make clean`.
 browser: $(EM_OUT)
 
-$(EM_OUT): $(SRC) engine.h RigidBody.h $(ASSETS)
+$(EM_OUT): $(SRC) engine.h RigidBody.h context_menu.h $(ASSETS)
 	@mkdir -p $(WEB_DIR)
-	@test -f "$(EM_FREEGLUT_LIB)" || { echo "ERROR: $(EM_FREEGLUT_LIB) not found -- run ./deps/refresh.sh or set EM_FREEGLUT_LIB."; exit 1; }
 	@test -f "$(EM_GL4ES_LIB)" || { echo "ERROR: $(EM_GL4ES_LIB) not found -- run ./deps/refresh.sh or set EM_GL4ES_LIB."; exit 1; }
 	@test -f "$(EM_GLUES_LIB)" || { echo "ERROR: $(EM_GLUES_LIB) not found -- run ./deps/refresh.sh or set EM_GLUES_LIB."; exit 1; }
 	$(EMCC) $(EM_OPT) $(WARN) $(EM_INCS) $(EM_SDL_FLAGS) $(SRC) \
-		$(EM_FREEGLUT_LIB) $(EM_GLUES_LIB) $(EM_GL4ES_LIB) \
+		$(EM_GLUES_LIB) $(EM_GL4ES_LIB) \
 		$(EM_OUTPUT_FLAGS) \
 		$(foreach a,$(ASSETS),--preload-file $(a)@/$(a)) \
 		-lm -o $@
