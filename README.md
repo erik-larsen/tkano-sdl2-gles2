@@ -1,5 +1,7 @@
 # TKano's RigidBody demo
 
+**[▶ Run it in your browser](https://erik-larsen.github.io/tkano-sdl2-gles2/)**
+
 ![screenshot](media/screenshot.png)
 
 This is a reconstruction of *RigidBody* 1.06, Tomohide Kano's real-time rigid
@@ -11,8 +13,8 @@ MSVC6, no symbols) implementing the volumetric penalty method from Kano's
 paper [*Real-time Rigid Body Simulation Based on Volumetric Penalty
 Method*](original-screenshots/real-time-rigid-body-simulation-based-on-volumetric-penalty-dg1qinfqfo.pdf).
 It was reverse-engineered from the binary — physics constants, scene layouts,
-camera behavior, and rendering exactly as shipped — and rewritten as five C
-files on a GLUT host.  See [Implementation](#implementation) for how, and
+camera behavior, and rendering exactly as shipped — and rewritten as six C
+files on an SDL2 host.  See [Implementation](#implementation) for how, and
 [web/compare.html](web/compare.html) for side-by-side screenshots of the
 original versus the reconstruction.
 
@@ -65,9 +67,9 @@ Quit:          'ESC' key
 Emscripten SDK is not installed, so the native workflow works on its own —
 see [Web (Emscripten)](#web-emscripten) for the web setup.
 
-All third-party headers and prebuilt libraries (freeglut, gl4es, GLU-ES,
-ANGLE) are vendored under [deps/](deps/README.md), so the only external
-requirement for a native build is SDL2.
+All third-party headers and prebuilt libraries (gl4es, GLU-ES, ANGLE) are
+vendored under [deps/](deps/README.md), so the only external requirements for
+a native build are SDL2 and SDL2_ttf.
 
 ### Mac
 
@@ -79,8 +81,8 @@ brew install sdl2 sdl2_ttf
 
 Build and run:
 ```bash
-git clone https://github.com/erik-larsen/tkano-rigid-body-sdl2-gles2.git
-cd tkano-rigid-body-sdl2-gles2
+git clone https://github.com/erik-larsen/tkano-sdl2-gles2.git
+cd tkano-sdl2-gles2
 make
 make run
 ```
