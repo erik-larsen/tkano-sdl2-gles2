@@ -1,4 +1,4 @@
-# RigidBody 1.06, reconstructed
+# Tomohide Kano's RigidBody physics demo, reconstructed in C/SDL2/GLES2
 
 ![screenshot](media/screenshot.png)
 
