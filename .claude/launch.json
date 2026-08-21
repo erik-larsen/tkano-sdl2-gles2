@@ -4,8 +4,15 @@
     {
       "name": "rigidbody-web",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8901", "-d", "web"],
-      "port": 8901
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8907",
+        "-d",
+        "web"
+      ],
+      "port": 8907,
+      "autoPort": true
     }
   ]
 }

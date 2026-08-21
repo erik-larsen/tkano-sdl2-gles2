@@ -40,6 +40,20 @@ static float         g_scale  = 1.0f;  // drawable pixels per window point
 // ---- app state (was the global App object @0x463a2c) ----
 static World* g_world = 0;
 static int    g_running = 1;
+
+// Exit (Esc / menu 0x9C44). On the web the standard behavior is navigation:
+// go back to the previous page, or to the site home when there is none
+// (cancelling the main loop would just leave a dead canvas).
+static void appExit(void){
+#ifdef __EMSCRIPTEN__
+    EM_ASM({
+        if (history.length > 1) history.back();
+        else window.location.href = 'https://erik-larsen.github.io/';
+    });
+#else
+    g_running = 0;
+#endif
+}
 static int    g_animating = 1;            // App+0x49
 static float  g_dtSmoothed = 0.01f;       // App+0x4c (initial 0.01 @0x401583)
 static int    g_lastMs = 0;
@@ -226,7 +240,7 @@ static void keyboard(int k){
         case 'h': World_ToggleShadow(g_world); break;     // shadow mode 0x9C4C/51/52
         case 'n': World_CycleScene(g_world,  1); break;   // alias of F1
         case 'r': World_Reset(g_world); ResetView(); break; // F3 + view reset
-        case 27 : g_running = 0; break;                   // 0x9C44 (Exit)
+        case 27 : appExit(); break;                       // 0x9C44 (Exit)
     }
 }
 
@@ -253,7 +267,7 @@ static void menuAction(int id){
         case M_PREV:   World_CycleScene(g_world, -1); break;          // 0x9C4F
         case M_RESET:  World_Reset(g_world); ResetView(); break;      // 0x9C50 + view
         case M_ABOUT:  printf("RigidBody 1.06  Copyright Tomohide Kano (SDL2 port)\n"); break;
-        case M_EXIT:   g_running = 0; break;
+        case M_EXIT:   appExit(); break;
     }
 }
 static void openMenu(int x, int y){
