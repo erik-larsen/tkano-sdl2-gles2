@@ -287,14 +287,16 @@ static void mouseRay(Vec3* ro, Vec3* rd){
     *rd = norml(add(fwd, add(scale(rgt, nx*tanX), scale(up, ny*tanY))));
 }
 
-// does the cursor ray hit the cue ball?
-static int cueUnderCursor(Vec3 ro, Vec3 rd){
+// does the cursor ray hit the cue ball? rscale widens the target (touch:
+// fingertips occlude the ball and land less precisely than a cursor)
+static int cueUnderCursor(Vec3 ro, Vec3 rd, float rscale){
     Body* cue = World_ExtraBody(g_world);
     if (!cue) return 0;
     Vec3  oc  = sub(cue->pos, ro);
     float tca = dot(oc, rd);
     float d2  = dot(oc, oc) - tca*tca;
-    return tca > 0.0f && d2 <= cue->boundRadius * cue->boundRadius;
+    float r   = cue->boundRadius * rscale;
+    return tca > 0.0f && d2 <= r * r;
 }
 
 // ---- menu (original Win32 menu semantics; Shadowing submenu flattened) ----
@@ -433,7 +435,9 @@ static void handleEvent(const SDL_Event* e){
                 if (down){
                     Vec3 ro, rd; mouseRay(&ro, &rd);
                     Body* cue = World_ExtraBody(g_world);
-                    if (cueUnderCursor(ro, rd) && fabsf(rd.z) > 1e-6f){
+                    int touch = (e->button.which == SDL_TOUCH_MOUSEID);
+                    if (cueUnderCursor(ro, rd, touch ? 1.3f : 1.0f) &&
+                        fabsf(rd.z) > 1e-6f){
                         g_cueDrag = 1;               // grab: drag on the plane
                         g_grabZ   = cue->pos.z;      // at the ball's height,
                         float t = (g_grabZ - ro.z) / rd.z;  // keeping the
