@@ -87,6 +87,8 @@ typedef struct World {
     int      hasPicked;     // World+0x44
     int      shadowOn;      // World+0x3C
     int      envMode;       // World+0x40
+    int      rollingCue;    // port addition (default 0): rolling-ball spin +
+                            // fling-on-release glide + wall bounce for the cue
 } World;
 
 // ---- shape interface (CShape slot 2 + the RTTI pair functions @0x40e910) ----
@@ -134,10 +136,20 @@ void   World_Scatter(World*);                // @0x40b9b0 (F4)
 // ---- camera / interaction ----
 void   World_UpdateCamera(World*, float dt);            // called from World_Step
 void   World_OrbitInput(World*, int dyaw, int dpitch, int ddist); // held arrow/home/end
+// rolling-cue toggle (port addition, default off): when on, the cue spins as
+// if rolling, keeps its release velocity (fling) and bounces off the walls;
+// when off it behaves as the original -- no spin, and it stops when released
+void   World_SetRollingCue(World*, int on);
+int    World_RollingCue(World*);
 // per-frame drag state (mouse-velocity EMA @0x463a00/04 + mode from buttons):
-// mode 0 = none (cue velocity zeroed), 1 = Ctrl/left, 2 = Shift/middle
+// mode 0 = none (cue velocity zeroed; with rollingCue it decays instead),
+// 1 = Ctrl fling, 2 = Shift/middle fling,
+// 3 = cursor-track (port addition: left-drag picked up the cue; see target below)
 void   World_SetDragInput(World*, float dvx, float dvy, int mode);
-void   World_ApplyDragToCue(World*);   // World_Step @0x40ba2e..0x40bafd
+void   World_SetCueTarget(World*, Vec3 target);  // mode-3 world-space target
+// immediate camera deltas from a left-drag that missed the cue (port addition)
+void   World_MouseOrbit(World*, float dyaw, float dpitch);
+void   World_ApplyDragToCue(World*, float dt);   // World_Step @0x40ba2e..0x40bafd
 void   World_AddBall(World*);     // 't' (@0x40b6d0) spawn a ball
 void   World_RemoveBall(World*);  // 'u' (@0x40b890) remove last ball
 #endif

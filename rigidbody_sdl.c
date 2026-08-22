@@ -63,6 +63,11 @@ static float  g_prevX  = 0, g_prevY  = 0; // 0x4639a8/ac (prev mouse)
 static float  g_dragVX = 0, g_dragVY = 0; // 0x463a00/04 (mouse velocity EMA)
 static int    g_btnL = 0, g_btnM = 0;     // 0x423924 / 0x423926
 static int    g_modCtrl = 0, g_modShift = 0; // GetKeyState(VK_CONTROL/VK_SHIFT)
+// left-drag split (port addition): a press ON the cue ball grabs it and moves
+// it 1:1 with the cursor; a press anywhere else orbits the camera instead
+static int    g_cueDrag = 0, g_orbitDrag = 0;
+static float  g_grabZ = 0;                 // drag plane height (cue z at grab)
+static float  g_grabOffX = 0, g_grabOffY = 0; // ball center - plane hit at grab
 
 // textures: NON-static so engine_shapes.c / engine_render.c can reference them
 GLuint g_texEnv = 0, g_texFloor = 0, g_texBody = 0;
@@ -174,6 +179,8 @@ static int g_kLeft=0,g_kRight=0,g_kUp=0,g_kDown=0,g_kHome=0,g_kEnd=0;
 static int g_zoomDir = 0, g_zoomMs = 0;
 #define ZOOM_HOLD_TIMEOUT_MS 1000
 
+static void mouseRay(Vec3* ro, Vec3* rd);   // defined with the mouse handlers
+
 // ---- idle (tick/ComputeStepAndSimulate @0x4023e0) ----
 // The original ticks EVERY frame (paused or not): dt EMA, mouse-velocity EMA,
 // then World_Step(dt, paused) which skips integration but keeps the camera live.
@@ -194,9 +201,21 @@ static void idle(void){
     }
     g_prevX = g_mouseX; g_prevY = g_mouseY;
 
-    // drag mode (World_Step @0x40ba2e): Ctrl or Left = ground-plane fling;
-    // Shift or Middle = screen-x + vertical fling; else cue velocity is zeroed
-    int mode = (g_modCtrl || g_btnL) ? 1 : ((g_modShift || g_btnM) ? 2 : 0);
+    // drag mode: left-press ON the cue tracks the cursor 1:1 (mode 3); Ctrl
+    // keeps the original ground-plane fling; Shift or Middle = vertical fling
+    int mode = g_cueDrag ? 3
+             : g_modCtrl ? 1
+             : (g_modShift || g_btnM) ? 2 : 0;
+    if (g_cueDrag){   // re-aim every frame so camera motion also re-targets
+        Vec3 ro, rd; mouseRay(&ro, &rd);
+        if (fabsf(rd.z) > 1e-6f){
+            float t = (g_grabZ - ro.z) / rd.z;   // hit on the grab-height plane
+            if (t > 0.0f)
+                World_SetCueTarget(g_world, v3(ro.x + rd.x*t + g_grabOffX,
+                                               ro.y + rd.y*t + g_grabOffY,
+                                               g_grabZ));
+        }
+    }
     World_SetDragInput(g_world, g_dragVX, g_dragVY, mode);
 
     // camera orbit from held arrow/home/end keys (FUN_00403400) + ,/. zoom
@@ -238,6 +257,8 @@ static void keyboard(int k){
                   else g_animating = 0; break;
         case 'e': World_SetEnvMode(g_world, !World_EnvMode(g_world)); break; // 0x9C4A env toggle
         case 'h': World_ToggleShadow(g_world); break;     // shadow mode 0x9C4C/51/52
+        case 'b': World_SetRollingCue(g_world,            // rolling cue (port addition)
+                                      !World_RollingCue(g_world)); break;
         case 'n': World_CycleScene(g_world,  1); break;   // alias of F1
         case 'r': World_Reset(g_world); ResetView(); break; // F3 + view reset
         case 27 : appExit(); break;                       // 0x9C44 (Exit)
@@ -250,9 +271,35 @@ static void updateMouse(int x, int y){
     g_mouseY = -(float)y / (float)g_winH;   // 0x46397c
 }
 
+// world-space ray through the cursor; must match the render camera exactly
+// (gluPerspective fovy=30 in reshape() + gluLookAt up=+Z in SetupCamera)
+static void mouseRay(Vec3* ro, Vec3* rd){
+    Camera* cm = World_Cam(g_world);
+    Vec3 eye = v3(cm->eye[0], cm->eye[1], cm->eye[2]);
+    Vec3 fwd = norml(sub(v3(cm->center[0], cm->center[1], cm->center[2]), eye));
+    Vec3 rgt = norml(cross(fwd, v3(0,0,1)));
+    Vec3 up  = cross(rgt, fwd);
+    float tanY = 0.26794919f;               // tan(fovy/2), fovy = 30 deg
+    float tanX = tanY * (float)g_winW / (float)g_winH;
+    float nx =  2.0f*g_mouseX - 1.0f;       // g_mouseX =  x/w -> [-1,1]
+    float ny =  2.0f*g_mouseY + 1.0f;       // g_mouseY = -y/h -> [-1,1], +up
+    *ro = eye;
+    *rd = norml(add(fwd, add(scale(rgt, nx*tanX), scale(up, ny*tanY))));
+}
+
+// does the cursor ray hit the cue ball?
+static int cueUnderCursor(Vec3 ro, Vec3 rd){
+    Body* cue = World_ExtraBody(g_world);
+    if (!cue) return 0;
+    Vec3  oc  = sub(cue->pos, ro);
+    float tca = dot(oc, rd);
+    float d2  = dot(oc, oc) - tca*tca;
+    return tca > 0.0f && d2 <= cue->boundRadius * cue->boundRadius;
+}
+
 // ---- menu (original Win32 menu semantics; Shadowing submenu flattened) ----
 enum { M_PAUSE=1, M_STEP, M_ENVMAP, M_SHAD0, M_SHAD1, M_SHAD2, M_FOLLOW,
-       M_NEXT, M_PREV, M_RESET, M_ABOUT, M_EXIT };
+       M_ROLL, M_NEXT, M_PREV, M_RESET, M_ABOUT, M_EXIT };
 static void setShadow(int m){ while (World_ShadowOn(g_world) != m) World_ToggleShadow(g_world); }
 static void menuAction(int id){
     switch (id){
@@ -263,6 +310,8 @@ static void menuAction(int id){
         case M_SHAD1:  setShadow(1); break;                           // 0x9C51 Fake Shadow
         case M_SHAD2:  setShadow(2); break;                           // 0x9C52 True Shadow
         case M_FOLLOW: World_ToggleFollow(g_world); break;            // 0x9C4D
+        case M_ROLL:   World_SetRollingCue(g_world,                   // port addition
+                                           !World_RollingCue(g_world)); break;
         case M_NEXT:   World_CycleScene(g_world,  1); break;          // 0x9C4E
         case M_PREV:   World_CycleScene(g_world, -1); break;          // 0x9C4F
         case M_RESET:  World_Reset(g_world); ResetView(); break;      // 0x9C50 + view
@@ -285,6 +334,7 @@ static void openMenu(int x, int y){
         { "Shadowing",              0,        0,            shadowSub, 3 },
         { "-",                      0,        0,                      0, 0 },
         { "Camera Follow (f)",      M_FOLLOW, 0,                      0, 0 },
+        { "Rolling Cue Ball (b)",   M_ROLL,   World_RollingCue(g_world), 0, 0 },
         { "Next Scene (n)",         M_NEXT,   0,                      0, 0 },
         { "Prev Scene (F2)",        M_PREV,   0,                      0, 0 },
         { "Reset (r)",              M_RESET,  0,                      0, 0 },
@@ -361,6 +411,11 @@ static void handleEvent(const SDL_Event* e){
         case SDL_MOUSEMOTION:   // window points -> drawable pixels
             updateMouse((int)(e->motion.x * g_scale),
                         (int)(e->motion.y * g_scale));
+            if (g_orbitDrag){   // left-drag off the cue: grab-the-scene orbit
+                float dx = (e->motion.xrel * g_scale) / (float)g_winW;
+                float dy = (e->motion.yrel * g_scale) / (float)g_winH;
+                World_MouseOrbit(g_world, -dx * 3.14159265f, dy * 3.14159265f);
+            }
             break;
 
         case SDL_MOUSEBUTTONDOWN:
@@ -371,11 +426,27 @@ static void handleEvent(const SDL_Event* e){
             SDL_Keymod mods = SDL_GetModState();
             g_modCtrl  = (mods & KMOD_CTRL)  != 0;
             g_modShift = (mods & KMOD_SHIFT) != 0;
-            if (e->button.button == SDL_BUTTON_LEFT)   g_btnL = down;
+            updateMouse(px, py);
+            if (e->button.button == SDL_BUTTON_LEFT){
+                g_btnL = down;
+                g_cueDrag = g_orbitDrag = 0;
+                if (down){
+                    Vec3 ro, rd; mouseRay(&ro, &rd);
+                    Body* cue = World_ExtraBody(g_world);
+                    if (cueUnderCursor(ro, rd) && fabsf(rd.z) > 1e-6f){
+                        g_cueDrag = 1;               // grab: drag on the plane
+                        g_grabZ   = cue->pos.z;      // at the ball's height,
+                        float t = (g_grabZ - ro.z) / rd.z;  // keeping the
+                        g_grabOffX = cue->pos.x - (ro.x + rd.x*t); // initial
+                        g_grabOffY = cue->pos.y - (ro.y + rd.y*t); // offset
+                    } else {
+                        g_orbitDrag = 1;
+                    }
+                }
+            }
             if (e->button.button == SDL_BUTTON_MIDDLE) g_btnM = down;
             if (e->button.button == SDL_BUTTON_RIGHT && down)
                 openMenu(px, py);
-            updateMouse(px, py);
             break;
         }
     }

@@ -184,8 +184,37 @@ static void World_IntegrateStep(World* w, float h){
         for (Body** p=w->beg; p!=w->end; ++p) CollidePair(w->extra, *p);
     for (Body** p=w->beg; p!=w->end; ++p) Integrate(*p, h);
     if (w->extra){                                         // cue is KINEMATIC (@0x40be6b)
-        w->extra->pos = add(w->extra->pos, scale(w->extra->vel, h));
-        if (w->extra->pos.z < 0.0f) w->extra->pos.z = 0.0f;
+        Body* c = w->extra;
+        c->pos = add(c->pos, scale(c->vel, h));
+        if (c->pos.z < 0.0f) c->pos.z = 0.0f;
+        if (!w->rollingCue){                   // original behavior: no spin,
+            c->wWorld = v3(0,0,0);             // no fling physics for the cue
+            return;
+        }
+        // rolling cue (port addition, opt-in): spin as if rolling on the
+        // floor without slipping (w = v x n / r, n = +Z), using the same
+        // incremental row rotation + W-anchored renormalization as
+        // Integrate(). Storing it in wWorld also lets CollidePair see the
+        // spin, so a rolling hit imparts english.
+        c->wWorld = scale(v3(-c->vel.y, c->vel.x, 0.0f), 1.0f / c->boundRadius);
+        if (c->wWorld.x != 0.0f || c->wWorld.y != 0.0f){
+            Vec3 nW = add(c->axisW, scale(cross(c->wWorld, c->axisW), h));
+            Vec3 nU = add(c->axisU, scale(cross(c->wWorld, c->axisU), h));
+            c->axisW = norml(nW);
+            c->axisV = norml(cross(nW, nU));
+            c->axisU = norml(cross(c->axisV, c->axisW));
+        }
+        // port addition: keep the cue inside the walls so a fling (release of
+        // a cursor-track drag) bounces back into play instead of exiting
+        for (int i = 1; i < 5; ++i){
+            Vec3 n = v3(w->planes[i].x, w->planes[i].y, w->planes[i].z);
+            float pen = dot(c->pos, n) + w->planes[i].w - c->boundRadius;
+            if (pen < 0.0f){
+                c->pos = sub(c->pos, scale(n, pen));       // push back inside
+                float vn = dot(c->vel, n);
+                if (vn < 0.0f) c->vel = sub(c->vel, scale(n, 1.8f*vn)); // e=0.8
+            }
+        }
     }
 }
 
@@ -196,7 +225,7 @@ static void World_IntegrateStep(World* w, float h){
 // substeps per frame).
 void World_Step(World* w, float dt, int paused){
     if (!paused){
-        World_ApplyDragToCue(w);                                   // @0x40ba2e..0x40bafd
+        World_ApplyDragToCue(w, dt);                               // @0x40ba2e..0x40bafd
         float target = w->accum + dt;
         while (w->accum < target){ World_IntegrateStep(w, FIXED_H); w->accum += FIXED_H; }
         for (Body** p=w->beg; p!=w->end; ++p) Body_UpdateMatrix(*p);   // refresh render matrices

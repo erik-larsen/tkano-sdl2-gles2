@@ -445,6 +445,8 @@ int  g_envMapMaxMode = 1;   // env mapping is a boolean (menu 0x9C4A)
 // shadow mode 0/1/2 = None / Fake / True (menu 0x9C4C/51/52); default 2.
 // Mode 2's extra stencil relight pass is rendered like mode 1 here.
 void World_ToggleShadow(World* w){ w->shadowOn = (w->shadowOn + 1) % 3; }
+void World_SetRollingCue(World* w, int on){ w->rollingCue = on; }
+int  World_RollingCue(World* w){ return w->rollingCue; }
 void World_SetEnvMode(World* w, int mode){
     if (mode < 0) mode = 0;
     if (mode > g_envMapMaxMode) mode = g_envMapMaxMode;
@@ -464,22 +466,39 @@ void World_OrbitInput(World* w, int dyaw, int dpitch, int ddist){
 // per-frame drag input (host mirrors the globals @0x463a00/04 + button state)
 static float s_dragVX = 0, s_dragVY = 0;
 static int   s_dragMode = 0;
+static Vec3  s_cueTarget = {0,0,0};
 void World_SetDragInput(World* w, float dvx, float dvy, int mode){
     (void)w; s_dragVX = dvx; s_dragVY = dvy; s_dragMode = mode;
+}
+void World_SetCueTarget(World* w, Vec3 target){ (void)w; s_cueTarget = target; }
+
+// mouse-orbit deltas (port addition): accumulated by the host, consumed once
+// per World_UpdateCamera tick after yaw/pitch are re-derived from eye/center
+static float s_mobYaw = 0, s_mobPitch = 0;
+void World_MouseOrbit(World* w, float dyaw, float dpitch){
+    (void)w; s_mobYaw += dyaw; s_mobPitch += dpitch;
 }
 
 // World_Step @0x40ba2e..0x40bafd: EVERY unpaused step sets the cue body's
 // velocity -- from the drag when a button/modifier is down, else to zero
 // (global @0x464118). The cue "hovers" until flung; only world+0x2c is driven.
-void World_ApplyDragToCue(World* w){
+void World_ApplyDragToCue(World* w, float dt){
     Body* b = w->extra;
     if (!b) return;
     float th = w->cam.yaw, s = sinf(th), c = cosf(th);
-    if (s_dragMode == 1){          // Ctrl or left button (@0x40baa3)
+    if (s_dragMode == 3){          // cursor-track: cover target - pos in one frame,
+        b->vel = (dt > 0.0f)       // so the cue follows the pointer 1:1
+               ? scale(sub(s_cueTarget, b->pos), 1.0f/dt) : v3(0,0,0);
+    } else if (s_dragMode == 1){   // Ctrl or left button (@0x40baa3)
         b->vel = v3((c*s_dragVY + s*s_dragVX) * -200.0f,
                     (s*s_dragVY - c*s_dragVX) * -200.0f, 0.0f);
     } else if (s_dragMode == 2){   // Shift or middle button (@0x40ba62)
         b->vel = v3(s*s_dragVX * -100.0f, c*s_dragVX * 100.0f, s_dragVY * 50.0f);
+    } else if (w->rollingCue){     // no drag, rolling cue: glide out the
+        // release velocity -- a cursor-track drag released mid-motion FLINGS
+        // the cue, which decays to a stop instead of freezing instantly
+        b->vel = scale(b->vel, expf(-dt * 2.5f));
+        if (len(b->vel) < 2.0f) b->vel = v3(0,0,0);
     } else {                       // no drag: hold the cue in place (@0x40ba58)
         b->vel = v3(0,0,0);
     }
@@ -506,6 +525,9 @@ void World_UpdateCamera(World* w, float dt){
             cm->dist = d; cm->yaw = atan2f(dy,dx); cm->pitch = asinf(dz/d);
         }
     }
+    // mouse orbit: immediate (unsmoothed) deltas so the view tracks the drag
+    cm->yaw += s_mobYaw; cm->pitch += s_mobPitch;
+    s_mobYaw = s_mobPitch = 0.0f;
     // orbit: ease angular velocities toward held-key targets, then integrate
     float f = dt*10.0f, g = 1.0f - f;
     cm->yawV   = f*(float)s_orbYaw   + g*cm->yawV;
