@@ -472,6 +472,15 @@ static void getMainFBSize(int* width, int* height){
     else { *width = 0; *height = 0; }
 }
 
+#if defined(__APPLE__) && !defined(__EMSCRIPTEN__)
+    // Force ANGLE to use Metal backend on native macOS builds
+    // Fixes black screen issue on older Intel Macs (e.g., Mac Pro 2013 with AMD FirePro running Sonoma)
+    // where ANGLE defaults to OpenGL backend which doesn't render correctly
+    #define FORCE_ANGLE_METAL_BACKEND_ON_MAC SDL_setenv("ANGLE_DEFAULT_PLATFORM", "metal", 1)
+#else
+    #define FORCE_ANGLE_METAL_BACKEND_ON_MAC
+#endif
+
 int main(int argc, char** argv){
     for (int i = 1; i < argc-1; ++i){
         if (!strcmp(argv[i], "--shot") && i+2 < argc+1){
@@ -481,38 +490,37 @@ int main(int argc, char** argv){
             if (i+4 < argc) g_shotDist  = (float)atof(argv[i+4]);
         }
     }
-#ifdef __APPLE__
-    // ANGLE's default backend on macOS chains GLES -> desktop GL -> Metal and
-    // stalls on every per-draw buffer upload (~10 fps). The native Metal
-    // backend renders the same scene at 60+ fps. Overridable from the env.
-    setenv("ANGLE_DEFAULT_PLATFORM", "metal", 0);
-#endif
+
+
 #ifdef __EMSCRIPTEN__
     setenv("LIBGL_FB", "2", 0);   // see the gl4es extern block above
 #endif
 
-    if (SDL_Init(SDL_INIT_VIDEO) != 0){
+    // Use ANGLE's GLES
+    FORCE_ANGLE_METAL_BACKEND_ON_MAC;
+    SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1"); // get GLES2 context from ANGLE
+
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS) != 0)
+    {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
     }
-    // GLES2 context (matching the retired freeglut-sdl2 port's setup)
+    SDL_version version;
+    SDL_GetVersion(&version);
+    printf("INFO: SDL version: %d.%d.%d\n", version.major, version.minor, version.patch);
+
+    // Init GLES2 context
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-#ifndef __EMSCRIPTEN__
-    // On macOS there is no native GLES driver; force the context through EGL
-    // (i.e. ANGLE) rather than falling back to Apple desktop GL. Without
-    // this, gl4es queries a non-ANGLE context and glGetString returns NULL.
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_EGL, 1);
-#endif
     SDL_GL_SetAttribute(SDL_GL_RED_SIZE,     8);
     SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE,   8);
     SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE,    8);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE,   24);
-    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);   // STENCIL! (shadows)
+    SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8); // stencil needed for shadows
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 
-    g_window = SDL_CreateWindow("RigidBody 1.06 (SDL2 port)",
+    g_window = SDL_CreateWindow("RigidBody 1.06",
                                 SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                 g_winW, g_winH,
                                 SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE |
@@ -520,12 +528,16 @@ int main(int argc, char** argv){
     if (!g_window){ fprintf(stderr, "SDL_CreateWindow: %s\n", SDL_GetError()); return 1; }
     g_glctx = SDL_GL_CreateContext(g_window);
     if (!g_glctx){ fprintf(stderr, "SDL_GL_CreateContext: %s\n", SDL_GetError()); return 1; }
+
     SDL_GL_SetSwapInterval(1);
 
-    // gl4es bootstrap -- order matters; all before any GL call
+    // Init GL4ES, no GL calls before this
     set_getprocaddress((void *(*)(const char *))SDL_GL_GetProcAddress);
     set_getmainfbsize(getMainFBSize);
     initialize_gl4es();
+    printf("INFO: GL vendor: %s\n", glGetString(GL_VENDOR));
+    printf("INFO: GL renderer: %s\n", glGetString(GL_RENDERER));
+    printf("INFO: GL version: %s\n", glGetString(GL_VERSION));
 
     updateScale();
     {   // start from the actual drawable size (HiDPI: pixels != points)
