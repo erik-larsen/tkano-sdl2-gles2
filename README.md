@@ -1,6 +1,4 @@
-# TKano's RigidBody demo
-
-**[▶ Run it in your browser](https://erik-larsen.github.io/tkano-sdl2-gles2/)**
+# [TKano's RigidBody demo](https://erik-larsen.github.io/tkano-sdl2-gles2/)
 
 ![screenshot](media/screenshot.png)
 
@@ -8,15 +6,13 @@ This is a reconstruction of *RigidBody* 1.06, Tomohide Kano's real-time rigid
 body simulation demo from 2000, as portable C running natively on Mac, Linux,
 and Windows, and in the browser via WebGL.
 
-The original is a single Win32 executable (`original-binary/RigidBody.exe`,
+The original is a single Win32 executable (`re/original-binary/RigidBody.exe`,
 MSVC6, no symbols) implementing the volumetric penalty method from Kano's
 paper [*Real-time Rigid Body Simulation Based on Volumetric Penalty
-Method*](original-screenshots/real-time-rigid-body-simulation-based-on-volumetric-penalty-dg1qinfqfo.pdf).
+Method*](re/original-site/real-time-rigid-body-simulation-based-on-volumetric-penalty-dg1qinfqfo.pdf).
 It was reverse-engineered from the binary — physics constants, scene layouts,
 camera behavior, and rendering exactly as shipped — and rewritten as six C
-files on an SDL2 host.  See [Implementation](#implementation) for how, and
-[web/compare.html](web/compare.html) for side-by-side screenshots of the
-original versus the reconstruction.
+files on an SDL2 host.  See [Implementation](#implementation) for more details.
 
 The port runs on a stack chosen for portability to both native and web
 targets: SDL2 for windowing and input, [gl4es](https://github.com/ptitSeb/gl4es)
